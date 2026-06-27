@@ -35,6 +35,13 @@ def test_reach_exit_success():
     assert ReachExitObjective().is_success(state, world) is True
 
 
+def test_reach_exit_is_not_success_when_not_on_exit():
+    world = make_world([[TileType.EMPTY, TileType.EXIT]])
+    state = EngineState(agent_position=(0, 0))
+
+    assert ReachExitObjective().is_success(state, world) is False
+
+
 def test_collect_key_then_exit_success():
     world = make_world([[TileType.EMPTY, TileType.EXIT]])
     state = EngineState(
@@ -90,6 +97,18 @@ def test_key_door_exit_is_not_success_when_door_is_locked():
         agent_position=(2, 0),
         inventory=frozenset({ObjectType.KEY}),
         door_states={(1, 0): TileType.LOCKED_DOOR},
+    )
+
+    assert KeyDoorExitObjective().is_success(state, world) is False
+
+
+def test_key_door_exit_requires_key_even_when_door_is_open():
+    world = make_world(
+        [[TileType.EMPTY, TileType.OPEN_DOOR, TileType.EXIT]]
+    )
+    state = EngineState(
+        agent_position=(2, 0),
+        door_states={(1, 0): TileType.OPEN_DOOR},
     )
 
     assert KeyDoorExitObjective().is_success(state, world) is False
@@ -157,4 +176,3 @@ def test_objective_evaluator_unknown_kind_is_not_satisfied():
         )
         is False
     )
-

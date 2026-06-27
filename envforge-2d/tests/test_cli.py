@@ -1,6 +1,8 @@
 import subprocess
 import sys
 
+import main
+
 
 def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -91,3 +93,35 @@ def test_cli_exits_successfully_for_valid_command():
     assert result.returncode == 0
     assert "ASCII map:" in result.stdout
 
+
+def test_cli_save_replay_writes_summary_json(tmp_path):
+    replay_path = tmp_path / "summary.json"
+
+    result = run_cli(
+        "Create a maze where the agent must reach the exit.",
+        "--seed",
+        "3",
+        "--no-render",
+        "--save-replay",
+        "--replay-path",
+        str(replay_path),
+    )
+
+    assert result.returncode == 0
+    assert replay_path.exists()
+    assert '"valid": true' in replay_path.read_text(encoding="utf-8")
+
+
+def test_cli_no_render_does_not_import_renderer(monkeypatch, capsys):
+    sys.modules.pop("harness.renderer", None)
+
+    exit_code = main.main([
+        "Create a maze where the agent must reach the exit.",
+        "--seed",
+        "3",
+        "--no-render",
+    ])
+
+    assert exit_code == 0
+    assert "harness.renderer" not in sys.modules
+    assert "Validation result: valid" in capsys.readouterr().out

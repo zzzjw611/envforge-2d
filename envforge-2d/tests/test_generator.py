@@ -45,6 +45,26 @@ def test_different_seeds_produce_different_layouts_or_object_placements():
     assert world_signature(first) != world_signature(second)
 
 
+def test_seed_override_takes_precedence_over_spec_seed():
+    spec = parse_command("make a maze with an exit seed 99")
+
+    world = generate_world(spec, seed=12)
+
+    assert world.metadata["seed"] == 12
+
+
+def test_world_to_ascii_contains_required_symbols():
+    spec = parse_command("make a dungeon with key locked door lava and exit")
+    world = generate_world(spec, seed=4)
+    output = world_to_ascii(world)
+
+    assert "A" in output
+    assert "K" in output
+    assert "D" in output
+    assert "E" in output
+    assert "~" in output
+
+
 def test_maze_world_has_agent_and_exit():
     spec = parse_command("make a maze with a goal")
     world = EnvironmentGenerator().generate(spec, seed=3)
@@ -127,4 +147,3 @@ def test_generated_world_is_compatible_with_engine_and_planner():
     assert engine.state is not None
     assert engine.state.agent_position == world.start
     assert result.success is True
-

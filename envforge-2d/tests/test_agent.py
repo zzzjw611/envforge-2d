@@ -54,6 +54,20 @@ def test_simple_maze_reach_exit():
     assert_plan_succeeds(world, result)
 
 
+def test_replay_plan_returns_initial_and_final_trace():
+    world = make_world(
+        [[TileType.EMPTY, TileType.EMPTY, TileType.EXIT]],
+        "reach_exit",
+    )
+    result = plan(world)
+
+    replay = replay_plan(world, result.actions)
+
+    assert len(replay.trace) == result.plan_length + 1
+    assert replay.trace[0].agent_position == (0, 0)
+    assert replay.final_state.agent_position == (2, 0)
+
+
 def test_wall_avoidance():
     world = make_world(
         [
@@ -153,6 +167,19 @@ def test_unsolvable_map_returns_clear_failure_reason():
     assert result.failure_reason == "No valid plan found."
 
 
+def test_planner_reports_max_expansion_limit():
+    world = make_world(
+        [[TileType.EMPTY, TileType.EMPTY, TileType.EXIT]],
+        "reach_exit",
+    )
+
+    result = plan(world, max_expansions=0)
+
+    assert result.success is False
+    assert result.actions == []
+    assert result.failure_reason == "No plan found before max_expansions=0."
+
+
 def test_planner_does_not_count_dead_state_as_success():
     world = make_world(
         [[TileType.EMPTY, TileType.LAVA, TileType.EXIT]],
@@ -163,4 +190,3 @@ def test_planner_does_not_count_dead_state_as_success():
 
     assert result.success is False
     assert result.failure_reason == "No valid plan found."
-

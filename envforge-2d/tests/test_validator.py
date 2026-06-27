@@ -56,6 +56,44 @@ def test_unsolvable_wall_blocked_world():
     assert result.metadata["failure_reason"] == "No valid plan found."
 
 
+def test_unsolvable_result_exposes_failure_convenience_properties():
+    world = make_world(
+        [[TileType.EMPTY, TileType.WALL, TileType.EXIT]],
+        "reach_exit",
+        seed=13,
+    )
+
+    result = validate_world(world)
+
+    assert result.valid is False
+    assert result.success is False
+    assert result.plan_length == 0
+    assert result.seed_used == 13
+    assert result.attempts == 1
+    assert result.failure_reason == "No valid plan found."
+
+
+def test_structural_invalid_world_reports_shape_issue():
+    spec = EnvironmentSpec(
+        name="bad-shape",
+        description="bad grid shape",
+        width=3,
+        height=2,
+        objectives=[Objective(kind="reach_exit")],
+    )
+    world = GridWorld(
+        spec=spec,
+        grid=[[TileType.EMPTY, TileType.EXIT]],
+        start=(0, 0),
+    )
+
+    result = validate_world(world)
+
+    assert result.valid is False
+    assert "grid height does not match spec" in result.issues
+    assert result.failure_reason == "World failed structural validation."
+
+
 def test_unsolvable_locked_door_without_key():
     world = make_world(
         [[TileType.EMPTY, TileType.LOCKED_DOOR, TileType.EXIT]],

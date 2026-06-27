@@ -88,6 +88,25 @@ def test_unlock_door_with_key():
     assert moved.step_count == 2
 
 
+def test_unlock_requires_adjacent_door_even_with_key():
+    world = make_world(
+        [
+            [TileType.EMPTY, TileType.EMPTY, TileType.LOCKED_DOOR],
+        ]
+    )
+    state = EngineState(
+        agent_position=(0, 0),
+        inventory=frozenset({ObjectType.KEY}),
+        door_states={(2, 0): TileType.LOCKED_DOOR},
+    )
+    engine = GridEngine(world, state)
+
+    next_state = engine.step(Action.UNLOCK)
+
+    assert next_state.door_states[(2, 0)] is TileType.LOCKED_DOOR
+    assert next_state.step_count == 1
+
+
 def test_cannot_unlock_door_without_key():
     world = make_world(
         [
@@ -131,6 +150,21 @@ def test_pickup_key():
     assert ObjectType.KEY in state.inventory
     assert ObjectType.KEY not in state.object_positions
     assert state.step_count == 1
+
+
+def test_pickup_key_on_same_tile():
+    world = make_world(
+        [
+            [TileType.EMPTY],
+        ],
+        objects={ObjectType.KEY: (0, 0)},
+    )
+    engine = GridEngine(world)
+
+    state = engine.step(Action.PICKUP)
+
+    assert ObjectType.KEY in state.inventory
+    assert ObjectType.KEY not in state.object_positions
 
 
 def test_pickup_can():

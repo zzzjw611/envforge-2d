@@ -73,6 +73,15 @@ def test_parse_explicit_seed_from_text():
     assert spec.seed == 42
 
 
+def test_parse_hazard_intensity_and_negative_seed():
+    spec = parse_command("Make a dangerous cave with many lava traps and seed -5")
+
+    assert spec.theme == "cave"
+    assert objective_kind(spec) == "avoid_hazard_and_exit"
+    assert spec.constraints["hazard_count"] == 6
+    assert spec.seed == -5
+
+
 def test_parse_text_seed_argument_overrides_text_seed():
     spec = SpecParser().parse_text("Make a maze with seed 42", seed=7)
 
@@ -104,4 +113,3 @@ def test_parse_json_example():
         "unlock",
         "reach_goal",
     ]
-
