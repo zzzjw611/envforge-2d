@@ -1,0 +1,24 @@
+{
+  "name": "lava_cave",
+  "description": "Cross a cave while avoiding lava hazards and reaching the exit.",
+  "width": 14,
+  "height": 9,
+  "theme": "lava_cave",
+  "required_objects": ["start", "goal", "lava", "safe_path"],
+  "objectives": [
+    {
+      "kind": "avoid_hazard",
+      "target": "lava"
+    },
+    {
+      "kind": "reach_goal",
+      "target": "goal"
+    }
+  ],
+  "constraints": {
+    "hazard_density": "medium",
+    "must_be_solvable": true
+  },
+  "seed": 3
+}
+

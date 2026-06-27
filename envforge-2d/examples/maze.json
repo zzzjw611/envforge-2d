@@ -1,0 +1,20 @@
+{
+  "name": "maze",
+  "description": "Navigate from the start through a maze to reach the goal.",
+  "width": 12,
+  "height": 8,
+  "theme": "maze",
+  "required_objects": ["start", "goal", "walls"],
+  "objectives": [
+    {
+      "kind": "reach_goal",
+      "target": "goal"
+    }
+  ],
+  "constraints": {
+    "must_be_solvable": true,
+    "wall_density": "medium"
+  },
+  "seed": 1
+}
+

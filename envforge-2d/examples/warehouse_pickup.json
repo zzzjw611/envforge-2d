@@ -1,0 +1,27 @@
+{
+  "name": "warehouse_pickup",
+  "description": "Pick up a package in a warehouse and deliver it to the dropoff zone.",
+  "width": 12,
+  "height": 10,
+  "theme": "warehouse",
+  "required_objects": ["start", "package", "dropoff", "shelves"],
+  "objectives": [
+    {
+      "kind": "collect_item",
+      "target": "package"
+    },
+    {
+      "kind": "deliver_item",
+      "target": "dropoff",
+      "params": {
+        "item": "package"
+      }
+    }
+  ],
+  "constraints": {
+    "must_be_solvable": true,
+    "shelf_density": "medium"
+  },
+  "seed": 4
+}
+

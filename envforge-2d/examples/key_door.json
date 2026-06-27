@@ -1,0 +1,28 @@
+{
+  "name": "key_door",
+  "description": "Collect a key, unlock a door, and reach the goal.",
+  "width": 10,
+  "height": 8,
+  "theme": "dungeon",
+  "required_objects": ["start", "key", "locked_door", "goal", "walls"],
+  "objectives": [
+    {
+      "kind": "collect_item",
+      "target": "key"
+    },
+    {
+      "kind": "unlock",
+      "target": "locked_door"
+    },
+    {
+      "kind": "reach_goal",
+      "target": "goal"
+    }
+  ],
+  "constraints": {
+    "key_before_door": true,
+    "must_be_solvable": true
+  },
+  "seed": 2
+}
+
