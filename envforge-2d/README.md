@@ -1,52 +1,275 @@
-# EnvForge-2D
+# EnvForge-2D: Text-to-Playable Agent Environment Harness
 
-EnvForge-2D is a research engineering submission skeleton for General Intuition's "Infinite Environment Generation via an Agent Harness" tech challenge.
+EnvForge-2D converts natural-language task commands into playable 2D grid-world environments, validates solvability, runs a BFS agent planner, and verifies success through programmatic objectives.
 
-The project goal is to turn a natural language command into a structured 2D grid-world task, validate that the task is solvable, run an agent through it, verify success programmatically, and save replay/action traces for review.
+This is a compact research engineering harness for General Intuition's "Infinite Environment Generation via an Agent Harness" tech challenge. It is not a production training system; it is a working local demonstration of the core loop:
 
-This repository is intentionally a clean scaffold. It defines the architecture, file layout, interfaces, examples, and test boundaries before implementing the full generation and agent logic.
+```text
+text command -> EnvironmentSpec -> generated playable world -> solvability validation
+-> agent planning -> programmatic success verification -> action trace output
+```
+
+## Why This Maps To The Challenge
+
+EnvForge-2D is not just a map generator. It is a small environment factory for agent evaluation:
+
+- Commands become code-defined task specs.
+- Specs become deterministic, seed-varied grid-worlds.
+- Worlds are checked for solvability before being accepted.
+- Success is verified by programmatic objectives, not visual inspection.
+- The CLI emits action traces that can be treated as small labeled rollouts.
+
+This mirrors the challenge motivation around post-training environments, code-level objectives, verifiable reward signals, and repeatable environment generation.
+
+## What This Is And Is Not
+
+This project is a compact symbolic harness for reviewing the environment-generation loop. It is not a learned simulator, a production RL training stack, or a full natural-language grounding system. The parser is deterministic and rule-based by design, so the core demo can run locally without an API key.
 
 ## Quickstart
 
 ```bash
 cd envforge-2d
-python3 -m venv .venv
+python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python main.py --help
-pytest
+pytest -q
+python main.py "Create a dungeon with a key, locked door, lava, and an exit." --seed 42 --no-render
 ```
 
-## Placeholder CLI
+Fresh-clone notes:
 
-The current CLI is a placeholder that shows the intended command surface:
+- No external API key is required.
+- Pygame is optional and is not installed by `requirements.txt`.
+- `--no-render` is the reliable reviewer path and does not import or require Pygame.
+- `--render` will attempt a Pygame window only if Pygame is installed.
+
+Current test status:
+
+```text
+84 passed
+```
+
+## Demo Commands
+
+Dungeon key-door-lava:
 
 ```bash
-python main.py "make a maze with a key, locked door, and goal"
-python main.py "create a lava cave where the agent must avoid hazards" --seed 42
-python main.py --example examples/key_door.json
+python main.py "Create a dungeon with a key, locked door, lava, and an exit." --seed 42 --no-render
 ```
 
-Future versions will run the full pipeline:
+Warehouse pickup:
 
-1. Parse text into a structured `EnvironmentSpec`.
-2. Generate a seed-based 2D grid-world.
-3. Validate solvability.
-4. Run an agent policy.
-5. Verify objective completion.
-6. Save replay and action traces under `runs/`.
+```bash
+python main.py "Create a warehouse where the agent must pick up a can from a table and bring it to the exit." --seed 7 --no-render
+```
 
-## Project Intent
+Maze navigation:
 
-EnvForge-2D is designed to be easy for reviewers to understand quickly:
+```bash
+python main.py "Create a maze where the agent must reach the exit." --seed 3 --print-map --no-render
+```
 
-- Small Python modules with one clear responsibility each.
-- Typed schemas for environment specs, grids, objectives, actions, and traces.
-- Deterministic seeds for repeatable procedural variation.
-- Programmatic objectives instead of visual-only success checks.
-- Replay artifacts suitable for debugging and evaluation.
+Cave lava avoidance:
 
-## Current Status
+```bash
+python main.py "Create a cave where the agent must avoid lava hazards and reach the exit." --seed 11 --no-render
+```
 
-This scaffold does not implement full generation, validation, planning, or rendering logic yet. It avoids external LLM API dependencies and does not include 3D, Unity, or game-engine integration.
+## Example Output
 
+Shortened example:
+
+```text
+EnvForge-2D run summary
+Original command: Create a dungeon with a key, locked door, lava, and an exit.
+Parsed task: dungeon_key_door
+Theme: dungeon
+Objective type: key_door_exit
+Required objects: start, exit, key, locked_door, lava
+Seed used: 42
+Attempts: 1
+Validation result: valid
+Plan length: 15
+
+Summary JSON:
+{
+  "objective_type": "key_door_exit",
+  "seed_used": 42,
+  "valid": true,
+  "plan_length": 15,
+  "plan_actions": ["right", "pickup", "...", "unlock", "...", "right"]
+}
+
+ASCII map:
+############
+#........###
+#A.K......D#
+#......#~..#
+#.......~..#
+#......~...#
+##.....~..E#
+############
+```
+
+## Architecture
+
+```text
+Natural language command
+-> Rule-based parser
+-> EnvironmentSpec
+-> Procedural generator
+-> Solvability validator
+-> BFS agent planner
+-> Grid engine execution
+-> Programmatic objective checker
+-> Summary / replay trace / optional renderer
+```
+
+## Key Components
+
+- `harness/parser.py`: deterministic rule-based parser from text commands to `EnvironmentSpec`.
+- `harness/generator.py`: seeded procedural generator for compact 2D grid-worlds.
+- `harness/validator.py`: solvability validator that calls the BFS planner and can regenerate worlds until solvable.
+- `harness/agent.py`: BFS planner over full engine state, including position, inventory, doors, objects, and dead/alive state.
+- `harness/engine.py`: deterministic grid-world transition system for movement, pickup, unlock, lava, and wait actions.
+- `harness/objectives.py`: programmatic objective checks for task success and failure.
+- `harness/renderer.py`: optional Pygame renderer plus ASCII rendering.
+- `harness/replay.py`: simple JSON replay writer scaffold; the CLI currently saves a summary JSON when `--save-replay` is used.
+
+## Programmatic Objectives
+
+Supported objective types:
+
+- `reach_exit`
+- `collect_key_then_exit`
+- `key_door_exit`
+- `pickup_can_then_exit`
+- `avoid_hazard_and_exit`
+
+Each objective is evaluated against engine state. Dead states do not count as success.
+
+In this harness, the objective result is the reward/success signal:
+
+- `reach_exit`: success when the agent reaches an exit tile.
+- `collect_key_then_exit`: success only after the key is in inventory and the agent reaches exit.
+- `key_door_exit`: success only after key collection, door unlock, and exit arrival.
+- `pickup_can_then_exit`: success only after can pickup and exit arrival.
+- `avoid_hazard_and_exit`: success only if the agent reaches exit without entering lava/dead state.
+
+This keeps labels programmatic and inspectable instead of relying on screenshots or human judgment.
+
+## Solvability Validation
+
+Generated worlds are checked by the BFS planner before being accepted. The validator returns a structured `ValidationResult` with:
+
+- `valid`
+- `success`
+- `plan_length`
+- `failure_reason`
+- `seed_used`
+- `attempts`
+
+`generate_valid_world(...)` retries deterministic seed increments up to `--max-regens` and returns the first solvable world.
+
+## Action Traces
+
+The CLI prints `plan_actions` in the summary JSON. These are the BFS planner's accepted action sequence replayed through the same grid engine used by validation. A trace looks like:
+
+```json
+["right", "pickup", "right", "unlock", "right"]
+```
+
+For this submission, these are compact action-labeled traces rather than a large dataset. They are useful for debugging, reviewer inspection, and future replay dataset export.
+
+To save a summary artifact:
+
+```bash
+python main.py "Create a maze where the agent must reach the exit." --seed 3 --no-render --save-replay --replay-path runs/maze_summary.json
+```
+
+## Rendering
+
+Terminal mode is the reliable default path:
+
+```bash
+python main.py "Create a maze where the agent must reach the exit." --seed 3 --no-render
+```
+
+Optional rendering:
+
+```bash
+python main.py "Create a dungeon with a key, locked door, lava, and an exit." --seed 42 --render
+```
+
+Rendering uses Pygame only if installed. Pygame is not required for parsing, generation, validation, planning, CLI summaries, tests, or `--no-render`.
+
+## Project Structure
+
+```text
+envforge-2d/
+  README.md
+  PROJECT_SPEC.md
+  main.py
+  requirements.txt
+  harness/
+    __init__.py
+    parser.py
+    schemas.py
+    generator.py
+    validator.py
+    agent.py
+    engine.py
+    objectives.py
+    renderer.py
+    replay.py
+    utils.py
+  examples/
+    maze.json
+    key_door.json
+    lava_cave.json
+    warehouse_pickup.json
+  runs/
+    .gitkeep
+  tests/
+    test_parser.py
+    test_generator.py
+    test_validator.py
+    test_agent.py
+    test_engine.py
+    test_objectives.py
+    test_renderer.py
+    test_cli.py
+```
+
+## Limitations
+
+- 2D grid-world only.
+- Deterministic rule-based parser, not full natural language grounding.
+- Symbolic BFS planner, not learned or vision-based control.
+- Procedural layouts are intentionally simple and reviewer-readable.
+- Renderer is demo-only and not required for core functionality.
+
+## Future Work
+
+- Richer task DSL.
+- Optional LLM parser mode while keeping local deterministic fallback.
+- More object interactions and multi-step tool use.
+- JSONL replay dataset export.
+- Curriculum generation across seeds and task families.
+- 3D transfer path from validated 2D tasks.
+- Reward model dataset hooks.
+
+## Reviewer Note
+
+Start here:
+
+```bash
+pytest -q
+python main.py "Create a dungeon with a key, locked door, lava, and an exit." --seed 42 --no-render
+```
+
+That exercises the intended loop: parse, generate, validate, plan, verify, and print an action trace. Then run the warehouse command to confirm object pickup behavior:
+
+```bash
+python main.py "Create a warehouse where the agent must pick up a can from a table and bring it to the exit." --seed 7 --no-render
+```
