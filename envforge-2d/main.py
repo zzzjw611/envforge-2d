@@ -94,7 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"\nReplay summary saved: {replay_path}")
 
         if args.render and not args.no_render and world is not None:
-            _attempt_optional_render(world)
+            _attempt_optional_render(world, spec, result)
 
         return 0 if result.valid else 1
     except Exception as exc:
@@ -171,16 +171,24 @@ def _write_replay_summary(
     return replay_path
 
 
-def _attempt_optional_render(world: GridWorld) -> None:
+def _attempt_optional_render(
+    world: GridWorld,
+    spec: EnvironmentSpec,
+    result: ValidationResult,
+) -> None:
     try:
-        from harness.renderer import AsciiRenderer
+        from harness.renderer import render_world
 
-        print("\nRenderer output:")
-        print(AsciiRenderer().render_world(world))
+        objective = spec.objectives[0].kind if spec.objectives else None
+        render_world(
+            world,
+            actions=result.metadata.get("plan_actions", []),
+            objective_text=objective,
+            success=result.success,
+        )
     except Exception as exc:
         print(f"\nRenderer unavailable: {exc}")
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
