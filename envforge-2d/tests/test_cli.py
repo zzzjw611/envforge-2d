@@ -1,5 +1,6 @@
 import subprocess
 import sys
+import json
 
 import main
 
@@ -109,7 +110,11 @@ def test_cli_save_replay_writes_summary_json(tmp_path):
 
     assert result.returncode == 0
     assert replay_path.exists()
-    assert '"valid": true' in replay_path.read_text(encoding="utf-8")
+    payload = json.loads(replay_path.read_text(encoding="utf-8"))
+    assert payload["final_success"] is True
+    assert payload["plan_actions"]
+    assert len(payload["trace"]) == payload["plan_length"] + 1
+    assert "Replay saved:" in result.stdout
 
 
 def test_cli_no_render_does_not_import_renderer(monkeypatch, capsys):

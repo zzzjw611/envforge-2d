@@ -10,6 +10,7 @@ from typing import Any, Sequence
 
 from harness.generator import world_to_ascii
 from harness.parser import parse_command
+from harness.replay import save_replay
 from harness.schemas import EnvironmentSpec, GridWorld, ValidationResult
 from harness.validator import generate_valid_world
 
@@ -50,13 +51,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--save-replay",
         action="store_true",
-        help="Save a summary replay JSON artifact.",
+        help="Save a replay/action trace JSON artifact.",
     )
     parser.add_argument(
         "--replay-path",
         type=Path,
-        default=Path("runs/replay_summary.json"),
-        help="Path for --save-replay summary JSON.",
+        default=Path("runs/latest.json"),
+        help="Path for --save-replay JSON.",
     )
     parser.add_argument(
         "--print-map",
@@ -90,8 +91,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(world_to_ascii(world))
 
         if args.save_replay:
-            replay_path = _write_replay_summary(args.replay_path, args.command, spec, world, result)
-            print(f"\nReplay summary saved: {replay_path}")
+            replay_path = _write_replay(args.replay_path, args.command, spec, world, result)
+            print(f"\nReplay saved: {replay_path}")
 
         if args.render and not args.no_render and world is not None:
             _attempt_optional_render(world, spec, result)
@@ -157,18 +158,23 @@ def _summary_payload(
     }
 
 
-def _write_replay_summary(
+def _write_replay(
     replay_path: Path,
     command: str,
     spec: EnvironmentSpec,
     world: GridWorld | None,
     result: ValidationResult,
 ) -> Path:
-    replay_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = _summary_payload(command, spec, world, result)
-    payload["ascii_map"] = world_to_ascii(world) if world is not None else None
-    replay_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    return replay_path
+    if world is None:
+        raise ValueError("cannot save replay without a generated world")
+    return save_replay(
+        replay_path,
+        command=command,
+        spec=spec,
+        world=world,
+        validation_result=result,
+        actions=result.metadata.get("plan_actions", []),
+    )
 
 
 def _attempt_optional_render(

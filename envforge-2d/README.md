@@ -46,7 +46,7 @@ Fresh-clone notes:
 Current test status:
 
 ```text
-84 passed
+86 passed
 ```
 
 ## Demo Commands
@@ -134,7 +134,7 @@ Natural language command
 - `harness/engine.py`: deterministic grid-world transition system for movement, pickup, unlock, lava, and wait actions.
 - `harness/objectives.py`: programmatic objective checks for task success and failure.
 - `harness/renderer.py`: optional Pygame renderer plus ASCII rendering.
-- `harness/replay.py`: simple JSON replay writer scaffold; the CLI currently saves a summary JSON when `--save-replay` is used.
+- `harness/replay.py`: JSON replay/action trace exporter for generated worlds and executed plans.
 
 ## Programmatic Objectives
 
@@ -181,7 +181,7 @@ The CLI prints `plan_actions` in the summary JSON. These are the BFS planner's a
 
 For this submission, these are compact action-labeled traces rather than a large dataset. They are useful for debugging, reviewer inspection, and future replay dataset export.
 
-To save a summary artifact:
+To save a replay artifact:
 
 ```bash
 python main.py "Create a maze where the agent must reach the exit." --seed 3 --no-render --save-replay --replay-path runs/maze_summary.json
