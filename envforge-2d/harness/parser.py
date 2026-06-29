@@ -162,7 +162,7 @@ def _infer_required_objects(
 
 def _infer_constraints(command: str, theme: str) -> dict[str, Any]:
     constraints: dict[str, Any] = {
-        "task_type": _task_type_for_theme(theme),
+        "task_type": _infer_task_type(command, theme),
         "must_be_solvable": True,
     }
 
@@ -186,10 +186,12 @@ def _infer_constraints(command: str, theme: str) -> dict[str, Any]:
     return constraints
 
 
-def _task_type_for_theme(theme: str) -> str:
+def _infer_task_type(command: str, theme: str) -> str:
     if theme == "maze":
         return "maze_navigation"
     if theme == "warehouse":
+        if _contains_any(command, ("lava", "hazard", "trap", "avoid")):
+            return "warehouse_pickup_hazard"
         return "warehouse_pickup"
     if theme == "dungeon":
         return "dungeon_key_door"

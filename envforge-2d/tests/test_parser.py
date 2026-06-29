@@ -48,6 +48,19 @@ def test_parse_warehouse_pickup_can_command():
     assert spec.constraints["task_type"] == "warehouse_pickup"
 
 
+def test_parse_warehouse_pickup_hazard_command():
+    spec = parse_command(
+        "Create a warehouse with lava where the agent must pick up a can "
+        "from a table and bring it to the exit."
+    )
+
+    assert spec.theme == "warehouse"
+    assert objective_kind(spec) == "pickup_can_then_exit"
+    assert spec.required_objects == ["start", "exit", "can", "lava", "table"]
+    assert spec.constraints["task_type"] == "warehouse_pickup_hazard"
+    assert spec.constraints["hazard_type"] == "lava"
+
+
 def test_parse_cave_lava_avoidance_command():
     spec = parse_command("Make a cave where the agent must avoid lava hazards")
 
