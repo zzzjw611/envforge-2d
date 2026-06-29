@@ -46,7 +46,7 @@ Fresh-clone notes:
 Current test status:
 
 ```text
-86 passed
+87 passed
 ```
 
 ## Demo Commands
@@ -74,6 +74,16 @@ Cave lava avoidance:
 ```bash
 python main.py "Create a cave where the agent must avoid lava hazards and reach the exit." --seed 11 --no-render
 ```
+
+## Batch Seed Evaluation
+
+To demonstrate seed-based procedural variation, run one command across multiple seeds:
+
+```bash
+python scripts/eval_seeds.py "Create a dungeon with a key, locked door, lava, and an exit." --seeds 1 2 3 4 5 42
+```
+
+The script parses the command once, generates and validates a world for each seed, and prints a compact table with validity, success, plan length, regeneration attempts, success rate, and average successful plan length. This is a lightweight way to inspect whether procedural variation still produces solvable agent tasks.
 
 ## Example Output
 
