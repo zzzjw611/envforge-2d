@@ -46,7 +46,7 @@ Fresh-clone notes:
 Current test status:
 
 ```text
-90 passed
+91 passed
 ```
 
 ## Demo Commands
@@ -84,6 +84,14 @@ python scripts/eval_seeds.py "Create a dungeon with a key, locked door, lava, an
 ```
 
 The script parses the command once, generates and validates a world for each seed, and prints a compact table with validity, success, plan length, interaction count, hazard count, difficulty score, regeneration attempts, success rate, average successful plan length, and average difficulty. This is a lightweight way to inspect whether procedural variation still produces solvable agent tasks.
+
+To export one labeled record per seed as JSONL:
+
+```bash
+python scripts/eval_seeds.py "Create a dungeon with a key, locked door, lava, and an exit." --seeds 1 2 3 4 5 42 --save-jsonl runs/dungeon_batch.jsonl
+```
+
+Each JSONL record includes the command, seed, parsed task metadata, success labels, plan actions, ASCII map, world size, and metrics when available.
 
 ## Difficulty Metrics
 
