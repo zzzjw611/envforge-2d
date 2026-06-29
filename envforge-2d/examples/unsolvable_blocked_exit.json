@@ -1,0 +1,25 @@
+{
+  "name": "unsolvable_blocked_exit",
+  "description": "A deliberately invalid demo world where walls completely block the route from the agent to the exit.",
+  "objective_type": "reach_exit",
+  "expected_valid": false,
+  "expected_failure": "No valid plan found.",
+  "world": {
+    "width": 5,
+    "height": 3,
+    "theme": "failure_demo",
+    "start": [1, 1],
+    "grid": [
+      "#####",
+      "#A#E#",
+      "#####"
+    ],
+    "objects": {
+      "agent": [1, 1]
+    },
+    "metadata": {
+      "seed": 0,
+      "failure_case": "blocked_exit"
+    }
+  }
+}

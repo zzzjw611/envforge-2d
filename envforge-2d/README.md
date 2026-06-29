@@ -46,7 +46,7 @@ Fresh-clone notes:
 Current test status:
 
 ```text
-87 passed
+88 passed
 ```
 
 ## Demo Commands
@@ -180,6 +180,10 @@ Generated worlds are checked by the BFS planner before being accepted. The valid
 - `attempts`
 
 `generate_valid_world(...)` retries deterministic seed increments up to `--max-regens` and returns the first solvable world.
+
+### Failure Detection
+
+The validator also rejects unsolvable scenes instead of accepting every generated map. See `examples/unsolvable_blocked_exit.json` for a minimal blocked-exit case used by the tests. This matters because reliable environment generation requires rejecting invalid generated scenes before they become agent tasks or replay traces.
 
 ## Action Traces
 
