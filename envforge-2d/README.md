@@ -46,7 +46,7 @@ Fresh-clone notes:
 Current test status:
 
 ```text
-88 passed
+90 passed
 ```
 
 ## Demo Commands
@@ -83,7 +83,11 @@ To demonstrate seed-based procedural variation, run one command across multiple 
 python scripts/eval_seeds.py "Create a dungeon with a key, locked door, lava, and an exit." --seeds 1 2 3 4 5 42
 ```
 
-The script parses the command once, generates and validates a world for each seed, and prints a compact table with validity, success, plan length, regeneration attempts, success rate, and average successful plan length. This is a lightweight way to inspect whether procedural variation still produces solvable agent tasks.
+The script parses the command once, generates and validates a world for each seed, and prints a compact table with validity, success, plan length, interaction count, hazard count, difficulty score, regeneration attempts, success rate, average successful plan length, and average difficulty. This is a lightweight way to inspect whether procedural variation still produces solvable agent tasks.
+
+## Difficulty Metrics
+
+`harness/metrics.py` computes deterministic task signals for generated worlds, including layout counts, required object count, interaction count, normalized plan length, and a simple difficulty score. The score is capped between `0` and `1` and increases with plan length, hazards, locked doors, required interactions, and wall density. It is meant as an inspectable heuristic for comparing generated environments, not as a learned reward model.
 
 ## Example Output
 
@@ -143,6 +147,7 @@ Natural language command
 - `harness/agent.py`: BFS planner over full engine state, including position, inventory, doors, objects, and dead/alive state.
 - `harness/engine.py`: deterministic grid-world transition system for movement, pickup, unlock, lava, and wait actions.
 - `harness/objectives.py`: programmatic objective checks for task success and failure.
+- `harness/metrics.py`: deterministic layout and task difficulty metrics used by replay export and batch seed evaluation.
 - `harness/renderer.py`: optional Pygame renderer plus ASCII rendering.
 - `harness/replay.py`: JSON replay/action trace exporter for generated worlds and executed plans.
 
@@ -234,14 +239,18 @@ envforge-2d/
     agent.py
     engine.py
     objectives.py
+    metrics.py
     renderer.py
     replay.py
     utils.py
+  scripts/
+    eval_seeds.py
   examples/
     maze.json
     key_door.json
     lava_cave.json
     warehouse_pickup.json
+    unsolvable_blocked_exit.json
   runs/
     .gitkeep
   tests/
@@ -251,8 +260,11 @@ envforge-2d/
     test_agent.py
     test_engine.py
     test_objectives.py
+    test_metrics.py
     test_renderer.py
     test_cli.py
+    test_eval_seeds.py
+    test_validator_failure_demo.py
 ```
 
 ## Limitations

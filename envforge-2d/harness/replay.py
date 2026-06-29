@@ -9,6 +9,7 @@ from typing import Any, Sequence
 
 from harness.engine import GridEngine
 from harness.generator import world_to_ascii
+from harness.metrics import compute_world_metrics
 from harness.schemas import (
     Action,
     EngineState,
@@ -70,6 +71,7 @@ def build_replay_payload(
     trace = _replay_trace(world, coerced_actions)
 
     final_success = bool(validation_result.success)
+    metrics = compute_world_metrics(world, validation_result, spec)
 
     return {
         "original_command": command,
@@ -87,6 +89,7 @@ def build_replay_payload(
         "final_success": final_success,
         "plan_length": validation_result.plan_length,
         "failure_reason": validation_result.failure_reason,
+        "metrics": metrics,
     }
 
 

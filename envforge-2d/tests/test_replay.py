@@ -38,6 +38,9 @@ def test_save_replay_writes_full_action_trace_json(tmp_path):
     assert payload["success"] == payload["final_success"]
     assert payload["final_success"] is True
     assert payload["failure_reason"] is None
+    assert payload["metrics"]["plan_length"] == result.plan_length
+    assert payload["metrics"]["difficulty_score"] >= 0
+    assert payload["metrics"]["interaction_count"] >= 1
     assert len(payload["trace"]) == result.plan_length + 1
     assert payload["trace"][0]["agent_position"] == list(world.start)
     assert {"step_index", "action", "agent_position", "inventory", "dead"} <= set(payload["trace"][0])

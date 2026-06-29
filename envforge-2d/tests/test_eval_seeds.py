@@ -25,6 +25,9 @@ def test_eval_seeds_prints_batch_table():
     assert "Valid" in result.stdout
     assert "Success" in result.stdout
     assert "Plan Length" in result.stdout
+    assert "Interactions" in result.stdout
+    assert "Hazards" in result.stdout
+    assert "Difficulty" in result.stdout
     assert "Attempts" in result.stdout
     assert "Failure Reason" in result.stdout
     assert "1" in result.stdout
@@ -32,3 +35,4 @@ def test_eval_seeds_prints_batch_table():
     assert "42" in result.stdout
     assert "Success rate:" in result.stdout
     assert "Average plan length:" in result.stdout
+    assert "Average difficulty:" in result.stdout
