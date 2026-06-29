@@ -1,29 +1,22 @@
 # EnvForge-2D: Text-to-Playable Agent Environment Harness
 
-EnvForge-2D converts natural-language task commands into playable 2D grid-world environments, validates solvability, runs a BFS agent planner, and verifies success through programmatic objectives.
+EnvForge-2D converts natural-language task commands into playable 2D grid-world environments, validates solvability with a BFS planner, runs an agent plan, and verifies success through programmatic code-level objectives.
 
-This is a compact research engineering harness for General Intuition's "Infinite Environment Generation via an Agent Harness" tech challenge. It is not a production training system; it is a working local demonstration of the core loop:
+EnvForge-2D is a compact research engineering submission for General Intuition's "Infinite Environment Generation via an Agent Harness" challenge. It is not just a map generator: it is a small symbolic environment factory for agent evaluation, action-trace export, seed-based variation, and inspectable success labels.
 
-```text
-text command -> EnvironmentSpec -> generated playable world -> solvability validation
--> agent planning -> programmatic success verification -> action trace output
-```
+## Why This Maps To The General Intuition Challenge
 
-## Why This Maps To The Challenge
+The challenge asks for systems that can generate environments useful for agent learning and evaluation. EnvForge-2D demonstrates that loop in a deliberately small 2D setting:
 
-EnvForge-2D is not just a map generator. It is a small environment factory for agent evaluation:
+- A natural-language command becomes a structured `EnvironmentSpec`.
+- The spec becomes a deterministic, seed-varied playable grid-world.
+- A validator rejects unsolvable worlds instead of blindly accepting generated maps.
+- A BFS planner solves over full engine state, including inventory, doors, objects, and dead/alive state.
+- Programmatic objectives provide success labels that can act as reward signals.
+- CLI runs can export replay/action traces and JSONL dataset-style records.
+- Batch seed evaluation shows procedural variation, success rate, plan length, interactions, hazards, and difficulty metrics.
 
-- Commands become code-defined task specs.
-- Specs become deterministic, seed-varied grid-worlds.
-- Worlds are checked for solvability before being accepted.
-- Success is verified by programmatic objectives, not visual inspection.
-- The CLI emits action traces that can be treated as small labeled rollouts.
-
-This mirrors the challenge motivation around post-training environments, code-level objectives, verifiable reward signals, and repeatable environment generation.
-
-## What This Is And Is Not
-
-This project is a compact symbolic harness for reviewing the environment-generation loop. It is not a learned simulator, a production RL training stack, or a full natural-language grounding system. The parser is deterministic and rule-based by design, so the core demo can run locally without an API key.
+This is a local, inspectable harness for environment generation and agent evaluation. It is not a production training system, a learned simulator, or a 3D vision-based policy stack.
 
 ## Quickstart
 
@@ -41,15 +34,9 @@ Fresh-clone notes:
 - No external API key is required.
 - Pygame is optional and is not installed by `requirements.txt`.
 - `--no-render` is the reliable reviewer path and does not import or require Pygame.
-- `--render` will attempt a Pygame window only if Pygame is installed.
+- `--render` attempts a Pygame window only if Pygame is installed.
 
-Current test status:
-
-```text
-91 passed
-```
-
-## Demo Commands
+## Core Demo Commands
 
 Dungeon key-door-lava:
 
@@ -63,41 +50,19 @@ Warehouse pickup:
 python main.py "Create a warehouse where the agent must pick up a can from a table and bring it to the exit." --seed 7 --no-render
 ```
 
+Compositional warehouse pickup with lava hazards:
+
+```bash
+python main.py "Create a warehouse with lava where the agent must pick up a can from a table and bring it to the exit." --seed 8 --no-render
+```
+
 Maze navigation:
 
 ```bash
-python main.py "Create a maze where the agent must reach the exit." --seed 3 --print-map --no-render
+python main.py "Create a maze where the agent must reach the exit." --seed 3 --no-render
 ```
 
-Cave lava avoidance:
-
-```bash
-python main.py "Create a cave where the agent must avoid lava hazards and reach the exit." --seed 11 --no-render
-```
-
-## Batch Seed Evaluation
-
-To demonstrate seed-based procedural variation, run one command across multiple seeds:
-
-```bash
-python scripts/eval_seeds.py "Create a dungeon with a key, locked door, lava, and an exit." --seeds 1 2 3 4 5 42
-```
-
-The script parses the command once, generates and validates a world for each seed, and prints a compact table with validity, success, plan length, interaction count, hazard count, difficulty score, regeneration attempts, success rate, average successful plan length, and average difficulty. This is a lightweight way to inspect whether procedural variation still produces solvable agent tasks.
-
-To export one labeled record per seed as JSONL:
-
-```bash
-python scripts/eval_seeds.py "Create a dungeon with a key, locked door, lava, and an exit." --seeds 1 2 3 4 5 42 --save-jsonl runs/dungeon_batch.jsonl
-```
-
-Each JSONL record includes the command, seed, parsed task metadata, success labels, plan actions, ASCII map, world size, and metrics when available.
-
-## Difficulty Metrics
-
-`harness/metrics.py` computes deterministic task signals for generated worlds, including layout counts, required object count, interaction count, normalized plan length, and a simple difficulty score. The score is capped between `0` and `1` and increases with plan length, hazards, locked doors, required interactions, and wall density. It is meant as an inspectable heuristic for comparing generated environments, not as a learned reward model.
-
-## Example Output
+Each command prints a summary with parsed task metadata, objective type, required objects, seed, validation result, plan length, plan actions, and an ASCII map.
 
 Shortened example:
 
@@ -115,9 +80,8 @@ Plan length: 15
 
 Summary JSON:
 {
-  "objective_type": "key_door_exit",
-  "seed_used": 42,
   "valid": true,
+  "success": true,
   "plan_length": 15,
   "plan_actions": ["right", "pickup", "...", "unlock", "...", "right"]
 }
@@ -133,33 +97,88 @@ ASCII map:
 ############
 ```
 
-## Architecture
+## Batch Seed Evaluation
 
-```text
-Natural language command
--> Rule-based parser
--> EnvironmentSpec
--> Procedural generator
--> Solvability validator
--> BFS agent planner
--> Grid engine execution
--> Programmatic objective checker
--> Summary / replay trace / optional renderer
+Run one command across multiple seeds:
+
+```bash
+python scripts/eval_seeds.py "Create a dungeon with a key, locked door, lava, and an exit." --seeds 1 2 3 4 5 42
 ```
 
-## Key Components
+The batch evaluator parses the command once, generates and validates one world per seed, and prints a compact table with:
 
-- `harness/parser.py`: deterministic rule-based parser from text commands to `EnvironmentSpec`.
-- `harness/generator.py`: seeded procedural generator for compact 2D grid-worlds.
-- `harness/validator.py`: solvability validator that calls the BFS planner and can regenerate worlds until solvable.
-- `harness/agent.py`: BFS planner over full engine state, including position, inventory, doors, objects, and dead/alive state.
-- `harness/engine.py`: deterministic grid-world transition system for movement, pickup, unlock, lava, and wait actions.
-- `harness/objectives.py`: programmatic objective checks for task success and failure.
-- `harness/metrics.py`: deterministic layout and task difficulty metrics used by replay export and batch seed evaluation.
-- `harness/renderer.py`: optional Pygame renderer plus ASCII rendering.
-- `harness/replay.py`: JSON replay/action trace exporter for generated worlds and executed plans.
+- valid / success labels
+- plan length
+- pickup/unlock interaction count
+- hazard count
+- difficulty score
+- regeneration attempts
+- failure reason, if any
+- success rate and average plan length/difficulty
 
-## Programmatic Objectives
+Example shape:
+
+```text
+Seed   Valid   Success   Plan Length   Interactions  Hazards   Difficulty  Attempts   Failure Reason
+1      yes     yes       12            2             4         0.344       1          -
+42     yes     yes       15            2             4         0.355       1          -
+
+Success rate: 6/6
+Average plan length: 12.83
+Average difficulty: 0.347
+```
+
+## Replay Export
+
+Single-run replay export writes a JSON artifact with the generated world, ASCII map, objective, action sequence, per-step state trace, inventory, dead flag, final success label, plan length, failure reason, and metrics.
+
+```bash
+python main.py "Create a maze where the agent must reach the exit." --seed 3 --no-render --save-replay --replay-path runs/latest.json
+```
+
+Replay files are useful for inspecting why a plan succeeded and for later conversion into small action-labeled rollout datasets.
+
+## JSONL Export
+
+Batch seed evaluation can also export one dataset-style JSON object per seed:
+
+```bash
+python scripts/eval_seeds.py "Create a dungeon with a key, locked door, lava, and an exit." --seeds 1 2 3 4 5 42 --save-jsonl runs/dungeon_batch.jsonl
+```
+
+Each JSONL record includes:
+
+- `original_command`
+- `seed`
+- `theme`
+- `task_type`
+- `objective_type`
+- `valid`
+- `success`
+- `plan_length`
+- `attempts`
+- `failure_reason`
+- `plan_actions`
+- `world_size`
+- `ascii_map`
+- `metrics`
+
+`runs/*.jsonl` is ignored by git so reviewers can generate local batch artifacts freely.
+
+## Difficulty Metrics
+
+`harness/metrics.py` computes deterministic environment/task signals:
+
+- grid width and height
+- wall, empty, lava/hazard, locked-door, and open-door counts
+- object count and required object count
+- interaction count from plan actions such as `pickup` and `unlock`
+- plan length and normalized plan length
+- difficulty score
+
+The difficulty score is simple and capped between `0` and `1`. It increases with plan length, hazards, locked doors, pickup/unlock interactions, and wall density. It is an inspectable heuristic for comparing generated tasks, not a learned reward model.
+
+## Supported Tasks
 
 Supported objective types:
 
@@ -169,66 +188,45 @@ Supported objective types:
 - `pickup_can_then_exit`
 - `avoid_hazard_and_exit`
 
-Each objective is evaluated against engine state. Dead states do not count as success.
+Supported task families:
 
-In this harness, the objective result is the reward/success signal:
+- maze navigation
+- dungeon key-door-lava
+- warehouse pickup
+- warehouse pickup with lava hazards
+- cave lava avoidance
 
-- `reach_exit`: success when the agent reaches an exit tile.
-- `collect_key_then_exit`: success only after the key is in inventory and the agent reaches exit.
-- `key_door_exit`: success only after key collection, door unlock, and exit arrival.
-- `pickup_can_then_exit`: success only after can pickup and exit arrival.
-- `avoid_hazard_and_exit`: success only if the agent reaches exit without entering lava/dead state.
+Programmatic objectives are the success/reward signal. Dead states never count as success. For example, `key_door_exit` requires key collection, door unlock, and reaching the exit; `pickup_can_then_exit` requires can pickup and exit arrival.
 
-This keeps labels programmatic and inspectable instead of relying on screenshots or human judgment.
+The validator also demonstrates failure detection. `examples/unsolvable_blocked_exit.json` is a deliberately blocked world used by tests to show that invalid or unsolvable scenes are rejected.
 
-## Solvability Validation
+## Architecture Diagram
 
-Generated worlds are checked by the BFS planner before being accepted. The validator returns a structured `ValidationResult` with:
-
-- `valid`
-- `success`
-- `plan_length`
-- `failure_reason`
-- `seed_used`
-- `attempts`
-
-`generate_valid_world(...)` retries deterministic seed increments up to `--max-regens` and returns the first solvable world.
-
-### Failure Detection
-
-The validator also rejects unsolvable scenes instead of accepting every generated map. See `examples/unsolvable_blocked_exit.json` for a minimal blocked-exit case used by the tests. This matters because reliable environment generation requires rejecting invalid generated scenes before they become agent tasks or replay traces.
-
-## Action Traces
-
-The CLI prints `plan_actions` in the summary JSON. These are the BFS planner's accepted action sequence replayed through the same grid engine used by validation. A trace looks like:
-
-```json
-["right", "pickup", "right", "unlock", "right"]
+```text
+Natural language command
+-> Rule-based parser
+-> EnvironmentSpec
+-> Procedural generator
+-> Generated 2D GridWorld
+-> Solvability validator
+-> BFS agent planner over full engine state
+-> Grid engine execution
+-> Programmatic objective checker
+-> CLI summary / replay JSON / batch JSONL / optional renderer
 ```
 
-For this submission, these are compact action-labeled traces rather than a large dataset. They are useful for debugging, reviewer inspection, and future replay dataset export.
+Key modules:
 
-To save a replay artifact:
-
-```bash
-python main.py "Create a maze where the agent must reach the exit." --seed 3 --no-render --save-replay --replay-path runs/maze_summary.json
-```
-
-## Rendering
-
-Terminal mode is the reliable default path:
-
-```bash
-python main.py "Create a maze where the agent must reach the exit." --seed 3 --no-render
-```
-
-Optional rendering:
-
-```bash
-python main.py "Create a dungeon with a key, locked door, lava, and an exit." --seed 42 --render
-```
-
-Rendering uses Pygame only if installed. Pygame is not required for parsing, generation, validation, planning, CLI summaries, tests, or `--no-render`.
+- `harness/parser.py`: deterministic local parser from text commands to `EnvironmentSpec`.
+- `harness/generator.py`: seeded procedural generator for compact 2D grid-worlds.
+- `harness/validator.py`: solvability validator that calls the BFS planner and can regenerate worlds until solvable.
+- `harness/agent.py`: BFS planner over position, inventory, door state, object positions, and dead/alive state.
+- `harness/engine.py`: deterministic transition system for movement, pickup, unlock, lava, and wait actions.
+- `harness/objectives.py`: programmatic success/failure checks.
+- `harness/metrics.py`: deterministic layout and task difficulty metrics.
+- `harness/replay.py`: replay/action trace JSON export.
+- `harness/renderer.py`: optional Pygame renderer; not required for core functionality.
+- `scripts/eval_seeds.py`: batch seed evaluation and JSONL export.
 
 ## Project Structure
 
@@ -265,45 +263,68 @@ envforge-2d/
     test_parser.py
     test_generator.py
     test_validator.py
+    test_validator_failure_demo.py
     test_agent.py
     test_engine.py
     test_objectives.py
     test_metrics.py
     test_renderer.py
+    test_replay.py
     test_cli.py
     test_eval_seeds.py
-    test_validator_failure_demo.py
 ```
+
+## Tests
+
+Run:
+
+```bash
+pytest -q
+```
+
+Current verified status:
+
+```text
+92 passed
+```
+
+The tests cover parser inference, deterministic generation, engine transitions, objective success/failure, BFS planning, solvability validation and failure rejection, replay export, difficulty metrics, CLI behavior, renderer safety, and batch JSONL export.
 
 ## Limitations
 
-- 2D grid-world only.
-- Deterministic rule-based parser, not full natural language grounding.
-- Symbolic BFS planner, not learned or vision-based control.
+- 2D symbolic grid-world only.
+- Deterministic rule-based parser, not full natural-language grounding.
+- BFS symbolic planner, not learned policy control.
+- No vision-based perception.
 - Procedural layouts are intentionally simple and reviewer-readable.
-- Renderer is demo-only and not required for core functionality.
+- Difficulty score is a transparent heuristic, not a calibrated benchmark.
+- Optional renderer is demo-only and Pygame is not required.
+- This is a compact harness for demonstrating the environment-generation loop, not a production RL training system.
 
 ## Future Work
 
-- Richer task DSL.
-- Optional LLM parser mode while keeping local deterministic fallback.
+- Richer task DSL and compositional constraints.
+- Optional LLM parser mode with deterministic fallback.
 - More object interactions and multi-step tool use.
-- JSONL replay dataset export.
-- Curriculum generation across seeds and task families.
-- 3D transfer path from validated 2D tasks.
-- Reward model dataset hooks.
+- Larger JSONL replay dataset export.
+- Curriculum generation across seeds, objectives, and difficulty bands.
+- Hooks for reward-model or preference-data construction.
+- 3D transfer path from validated 2D symbolic tasks.
 
-## Reviewer Note
+## What To Run First
 
-Start here:
+For the fastest review, run:
 
 ```bash
 pytest -q
 python main.py "Create a dungeon with a key, locked door, lava, and an exit." --seed 42 --no-render
+python main.py "Create a warehouse with lava where the agent must pick up a can from a table and bring it to the exit." --seed 8 --no-render
+python scripts/eval_seeds.py "Create a dungeon with a key, locked door, lava, and an exit." --seeds 1 2 3 4 5 42
 ```
 
-That exercises the intended loop: parse, generate, validate, plan, verify, and print an action trace. Then run the warehouse command to confirm object pickup behavior:
+Then generate replay and JSONL artifacts:
 
 ```bash
-python main.py "Create a warehouse where the agent must pick up a can from a table and bring it to the exit." --seed 7 --no-render
+python main.py "Create a maze where the agent must reach the exit." --seed 3 --no-render --save-replay --replay-path runs/latest.json
+python scripts/eval_seeds.py "Create a dungeon with a key, locked door, lava, and an exit." --seeds 1 2 3 4 5 42 --save-jsonl runs/dungeon_batch.jsonl
 ```
